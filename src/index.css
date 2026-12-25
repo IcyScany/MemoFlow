@@ -1,0 +1,50 @@
+* { box-sizing: border-box; }
+html, body, #root { width: 100%; height: 100%; margin: 0; }
+body { background: #f6f8fb; color: #1f2937; font-family: Inter, "Microsoft YaHei", sans-serif; }
+.app-layout, .app-content { height: 100vh; }
+.app-sider { border-right: 1px solid #edf0f5; }
+.brand { height: 76px; display: flex; align-items: center; gap: 10px; padding: 0 20px; }
+.brand-mark { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: white; background: #5b67d8; font-weight: 800; }
+.brand strong, .brand span { display: block; line-height: 1.25; }
+.brand span { color: #98a2b3; font-size: 12px; margin-top: 3px; }
+.app-menu { border-inline-end: none !important; padding: 8px; }
+.app-menu .ant-menu-item { height: 48px; margin: 4px 0; }
+.app-content { overflow: auto; background: #f6f8fb; }
+.page { max-width: 1180px; margin: 0 auto; padding: 28px 32px 40px; }
+.page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.page-header h3, .page > h3 { margin-bottom: 4px; }
+.section-card { margin-top: 16px; }
+.import-list { display: flex; flex-direction: column; }
+.import-row { width: 100%; border: 0; border-bottom: 1px solid #edf0f5; background: white; padding: 14px 4px; display: flex; justify-content: space-between; align-items: center; text-align: left; cursor: pointer; color: inherit; }
+.import-row:last-child { border-bottom: 0; }
+.import-row:hover { background: #fafbff; }
+.muted { color: #98a2b3; font-size: 12px; margin-top: 4px; }
+.chat-layout { height: 100vh; background: #fff; }
+.chat-sidebar { border-right: 1px solid #edf0f5; padding: 16px 12px; }
+.sidebar-tools { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.sidebar-tools h5 { margin: 0; }
+.import-select { width: 100%; height: 36px; margin-top: 10px; border: 1px solid #dfe3ea; border-radius: 8px; padding: 0 8px; background: white; }
+.conversation-list { margin-top: 12px; max-height: calc(100vh - 180px); overflow: auto; }
+.conversation-item { border-radius: 8px; padding: 10px 8px !important; cursor: pointer; border: 0 !important; }
+.conversation-item:hover, .conversation-item.active { background: #f1f3ff; }
+.message-pane { display: flex; flex-direction: column; background: #fbfcfe; }
+.message-toolbar { height: 64px; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; border-bottom: 1px solid #edf0f5; background: white; }
+.message-list { flex: 1; overflow: auto; padding: 20px 24px 40px; }
+.empty-state { height: 100%; display: grid; place-items: center; color: #98a2b3; }
+.message-row { display: flex; align-items: flex-start; gap: 8px; max-width: 72%; margin: 10px 0; }
+.message-row.self { margin-left: auto; flex-direction: row-reverse; }
+.message-bubble { background: white; border: 1px solid #edf0f5; border-radius: 4px 12px 12px 12px; padding: 8px 12px; min-width: 180px; }
+.message-row.self .message-bubble { background: #eef0ff; border-color: #e2e5ff; border-radius: 12px 4px 12px 12px; }
+.message-meta { display: flex; justify-content: space-between; gap: 20px; color: #98a2b3; font-size: 11px; margin-bottom: 4px; }
+.settings-page { max-width: 760px; }
+.form-row { display: flex; gap: 16px; }
+.form-row .ant-form-item { flex: 1; }
+.analysis-task { padding: 14px 0; border-bottom: 1px solid #edf0f5; }
+.analysis-task:last-child { border-bottom: 0; }
+.analysis-task-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 8px; }
+.analysis-error { margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: #fff1f0; color: #cf1322; }
+.report-summary { margin: 16px 0; }
+.report-json { max-height: 480px; overflow: auto; margin: 0; padding: 16px; border-radius: 10px; background: #f7f8fa; white-space: pre-wrap; word-break: break-word; }
+.date-divider { width: fit-content; margin: 18px auto 10px; padding: 2px 10px; border-radius: 10px; background: #edf0f5; color: #7a8496; font-size: 12px; }
+.system-message { width: fit-content; max-width: 70%; margin: 8px auto; color: #8a94a6; font-size: 12px; text-align: center; }
+.system-message time { margin-left: 8px; }
