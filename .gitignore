@@ -1,25 +1,79 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Python environments and caches
+.venv/
+venv/
+**/.venv/
+**/venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*.egg-info/
+**/*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+**/.pytest_cache/
+**/.mypy_cache/
+**/.ruff_cache/
+
+# Builds and release artifacts
+dist/
+dist-electron/
+dist-ssr/
+release/
+build/
+**/dist/
+**/build/
+*.tgz
+*.tar.gz
+
+# Local application configuration and secrets
+.env
+.env.*
+!.env.example
+.memoflow/
+
+# Local data, exports and databases
+data/
+**/data/
+outputs/
+**/outputs/
+*.sqlite
+*.sqlite3
+*.db
+
 # Logs
-logs
+logs/
+**/logs/
 *.log
+**/*.log
 npm-debug.log*
 yarn-debug.log*
-yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
-dist
-dist-electron
-dist-ssr
-.memoflow
-data
-*.local
+# Test and coverage output
+coverage/
+coverage.*
+.nyc_output/
+htmlcov/
+.coverage
+coverage.xml
 
-# Editor directories and files
+# Local and generated configuration
+*.local
+.cache/
+
+# Editor and OS files
 .vscode/*
 !.vscode/extensions.json
-.idea
+.idea/
 .DS_Store
+Thumbs.db
+Desktop.ini
 *.suo
 *.ntvs*
 *.njsproj
