@@ -267,8 +267,10 @@ export default function Analysis() {
             placeholder="选择联系人或群聊"
             onChange={(value) => setConversationId(value)}
             options={conversations
-              .filter((item) => item.type === 'private')
-              .map((item) => ({ value: item.id, label: item.name }))}
+              .map((item) => ({
+                value: item.id,
+                label: item.type === 'group' ? `群聊｜${item.name}` : item.name,
+              }))}
           />
           <RangePicker
             value={range}

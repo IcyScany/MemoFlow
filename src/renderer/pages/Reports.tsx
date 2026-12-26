@@ -50,12 +50,6 @@ export default function Reports() {
                     <Descriptions.Item label="会话">{report.conversationName}</Descriptions.Item>
                     <Descriptions.Item label="生成时间">{new Date(report.createdAt).toLocaleString()}</Descriptions.Item>
                   </Descriptions>
-                  {typeof structured.summary === 'string' && (
-                    <div className="report-summary">
-                      <Typography.Title level={5}>AI 综合总结</Typography.Title>
-                      <Typography.Paragraph>{structured.summary}</Typography.Paragraph>
-                    </div>
-                  )}
                   {typeof structured.statistics === 'object' && structured.statistics !== null && (
                     <div className="report-summary">
                       <Typography.Title level={5}>分析统计</Typography.Title>
@@ -77,31 +71,6 @@ export default function Reports() {
                       </Descriptions>
                     </div>
                   )}
-                  {typeof structured.timelines === 'object' && structured.timelines !== null && (
-                    <div className="report-summary">
-                      <Typography.Title level={5}>分类时间线</Typography.Title>
-                      {Object.entries(structured.timelines as Record<string, Array<Record<string, unknown>>>).map(([category, items]) => (
-                        <div key={category} style={{ marginBottom: 16 }}>
-                          <Typography.Title level={5} style={{ fontSize: 15 }}>{category}（{items.length}）</Typography.Title>
-                          {items.length === 0 ? (
-                            <Typography.Text type="secondary">暂无记录</Typography.Text>
-                          ) : items.map((item, index) => (
-                            <div key={`${category}-${index}`} style={{ padding: '6px 0' }}>
-                              <Typography.Text strong>{item.title ? String(item.title) : `记录 ${index + 1}`}</Typography.Text>
-                              {typeof item.time === 'number' && (
-                                <Typography.Text type="secondary" style={{ marginLeft: 8 }}>
-                                  {new Date(item.time * 1000).toLocaleString()}
-                                </Typography.Text>
-                              )}
-                              <Typography.Paragraph style={{ margin: '4px 0 0' }}>{String(item.summary || '')}</Typography.Paragraph>
-                            </div>
-                          ))}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  <Typography.Title level={5}>结构化结果</Typography.Title>
-                  <pre className="report-json">{JSON.stringify(structured, null, 2)}</pre>
                 </Card>
               ),
             }

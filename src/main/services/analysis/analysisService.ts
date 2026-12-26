@@ -1,6 +1,6 @@
 import type { WebContents } from 'electron'
 import { createHash } from 'node:crypto'
-import type { AnalysisExtraction, ChatMessage } from '../../../shared/types'
+import type { AnalysisExtraction, AnalysisTask, ChatMessage } from '../../../shared/types'
 import { DatabaseService } from '../database/database.js'
 import { OpenAiCompatibleProvider, type AiSettings } from '../ai/provider.js'
 import { ANALYSIS_PROMPTS } from './prompts.js'
@@ -260,6 +260,34 @@ export class AnalysisService {
     this.storage?.writeAnalysisArtifact(taskId, fileName, content)
   }
 
+  private writeNamedReportArtifacts(
+    taskId: number,
+    task: AnalysisTask,
+    reportJson: string,
+    reportMarkdown: string,
+  ) {
+    const sourceFileName = this.database.getConversationImportFileName(task.conversationId)
+    const sourceBase = sourceFileName
+      ? sourceFileName.replace(/\.[^.]+$/, '')
+      : 'chat'
+    const sanitize = (value: string) => value
+      .replace(/[<>:"/\\|?*\u0000-\u001F]/g, '-')
+      .replace(/\s+/g, '-')
+      .replace(/-+/g, '-')
+      .replace(/^[-.]|[-.]$/g, '')
+      .slice(0, 80)
+    const formatDate = (timestamp: number) => {
+      const date = new Date(timestamp * 1000)
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+    }
+    const start = task.startTime ?? this.getMessages(taskId)[0]?.timestamp
+    const end = task.endTime ?? this.getMessages(taskId).at(-1)?.timestamp
+    const range = start && end ? `${formatDate(start)}_${formatDate(end)}` : 'all-time'
+    const baseName = sanitize(`${sourceBase}-${task.conversationName}-${range}`)
+    this.writeArtifact(taskId, `${baseName}-report.json`, reportJson)
+    this.writeArtifact(taskId, `${baseName}-report.md`, reportMarkdown)
+  }
+
   private logTask(
     taskId: number,
     stage: string,
@@ -503,6 +531,7 @@ ${result.content}
         summary: `${countSummary}。`,
       }
       this.writeArtifact(taskId, 'report.json', JSON.stringify(structured, null, 2))
+      const rerunReportJson = JSON.stringify(structured, null, 2)
       this.logTask(taskId, 'report', 'INFO', 'REPORT_GENERATION_COMPLETED', {
         batchCount: batchRecords.length,
         extractionCount: extractions.length,
@@ -512,6 +541,7 @@ ${result.content}
       const summary = typeof structured.summary === 'string' ? structured.summary : '暂无综合总结'
       const content = `# 聊天总结报告\n\n## 综合总结\n\n${summary}\n\n## 基本统计\n\n${JSON.stringify(messageStats, null, 2)}\n\n## 结构化结果\n\n${JSON.stringify(structured, null, 2)}`
       this.writeArtifact(taskId, 'report.md', content)
+      this.writeNamedReportArtifacts(taskId, task, rerunReportJson, content)
       const report = this.database.saveAnalysisReport({
         ...task,
         status: 'completed',
@@ -934,7 +964,8 @@ ${JSON.stringify(merged)}
         ? `${countSummary}。${aiSummary}`
         : `${countSummary}。`
       this.writeArtifact(taskId, 'report-raw.txt', reportResult.content)
-      this.writeArtifact(taskId, 'report.json', JSON.stringify(structured, null, 2))
+      const reportJson = JSON.stringify(structured, null, 2)
+      this.writeArtifact(taskId, 'report.json', reportJson)
       this.logTask(taskId, 'report', 'INFO', 'REPORT_GENERATION_COMPLETED', {
         outputKeys: Object.keys(structured),
         inputTokens: reportResult.inputTokens,
@@ -948,6 +979,7 @@ ${JSON.stringify(merged)}
           : '暂无综合总结'
       const content = `# 聊天总结报告\n\n## 综合总结\n\n${summary}\n\n## 基本统计\n\n${JSON.stringify(messageStats, null, 2)}\n\n## 结构化结果\n\n${JSON.stringify(structured, null, 2)}`
       this.writeArtifact(taskId, 'report.md', content)
+      this.writeNamedReportArtifacts(taskId, task, reportJson, content)
       const report = this.database.saveAnalysisReport({
         ...task,
         status: 'completed',

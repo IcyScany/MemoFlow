@@ -269,7 +269,6 @@ function registerIpc() {
   }) => {
     const conversation = database.getConversation(input.conversationId)
     if (!conversation) throw new Error('会话不存在')
-    if (conversation.type === 'group') throw new Error('第一版暂不支持群聊分析，请选择联系人')
     const settings = getSettings()
     if (!settings.apiBaseUrl || !settings.apiKey || !settings.model) {
       throw new Error('请先在设置中填写 API 地址、API Key 和模型名称')

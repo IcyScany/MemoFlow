@@ -341,6 +341,16 @@ export class DatabaseService {
     }
   }
 
+  getConversationImportFileName(conversationId: string): string | undefined {
+    const row = this.db.prepare(`
+      SELECT imports.file_name
+      FROM conversations
+      JOIN imports ON imports.id = conversations.import_id
+      WHERE conversations.id = ?
+    `).get(conversationId) as { file_name: string } | undefined
+    return row?.file_name
+  }
+
   createAnalysisTask(
     conversation: ChatConversation,
     startTime: number | null,
