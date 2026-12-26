@@ -1,6 +1,6 @@
 import type { AnalysisExtraction, ChatMessage } from '../../../shared/types'
 
-const categories = new Set(['event', 'agreement', 'preference', 'todo', 'topic', 'highlight'])
+const categories = new Set(['event', 'agreement', 'preference', 'todo', 'topic', 'highlight', 'conflict'])
 const statuses = new Set(['proposed', 'planned', 'in_progress', 'completed', 'cancelled', 'unknown'])
 
 export function validateExtraction(value: unknown, validMessageIds: Set<string>): AnalysisExtraction | null {
@@ -12,9 +12,20 @@ export function validateExtraction(value: unknown, validMessageIds: Set<string>)
   const category = categories.has(String(item.category))
     ? String(item.category) as AnalysisExtraction['category']
     : 'highlight'
-  const evidence = Array.isArray(item.evidenceMessageIds)
-    ? item.evidenceMessageIds.filter((id): id is string => typeof id === 'string' && validMessageIds.has(id))
-    : []
+  const suffixMatches = new Map<string, string>()
+  for (const validId of validMessageIds) {
+    const separatorIndex = validId.lastIndexOf(':')
+    const suffix = separatorIndex >= 0 ? validId.slice(separatorIndex + 1) : validId
+    if (!suffixMatches.has(suffix)) suffixMatches.set(suffix, validId)
+  }
+  const evidence: string[] = []
+  if (Array.isArray(item.evidenceMessageIds)) {
+    for (const rawId of item.evidenceMessageIds) {
+      if (typeof rawId !== 'string') continue
+      const canonicalId = validMessageIds.has(rawId) ? rawId : suffixMatches.get(rawId)
+      if (canonicalId && !evidence.includes(canonicalId)) evidence.push(canonicalId)
+    }
+  }
 
   const importance = typeof item.importance === 'number'
     ? Math.max(1, Math.min(5, Math.round(item.importance)))

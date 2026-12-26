@@ -16,10 +16,15 @@ import type {
 export class DatabaseService {
   private db: Database.Database
 
-  constructor() {
-    const directory = app.getPath('userData')
+  constructor(databaseDirectory?: string) {
+    const directory = databaseDirectory ?? app.getPath('userData')
     fs.mkdirSync(directory, { recursive: true })
-    this.db = new Database(path.join(directory, 'memoflow.sqlite'))
+    const databasePath = path.join(directory, 'memoflow.sqlite')
+    const legacyDatabasePath = path.join(app.getPath('userData'), 'memoflow.sqlite')
+    if (databasePath !== legacyDatabasePath && !fs.existsSync(databasePath) && fs.existsSync(legacyDatabasePath)) {
+      fs.copyFileSync(legacyDatabasePath, databasePath)
+    }
+    this.db = new Database(databasePath)
     this.db.pragma('journal_mode = WAL')
     this.db.pragma('foreign_keys = ON')
     this.init()
@@ -124,6 +129,7 @@ export class DatabaseService {
     this.ensureColumn('analysis_tasks', 'input_tokens', 'INTEGER NOT NULL DEFAULT 0')
     this.ensureColumn('analysis_tasks', 'output_tokens', 'INTEGER NOT NULL DEFAULT 0')
     this.ensureColumn('analysis_tasks', 'total_messages', 'INTEGER NOT NULL DEFAULT 0')
+    this.ensureColumn('analysis_tasks', 'token_usage_source', 'TEXT')
     this.ensureColumn('analysis_extractions', 'structured_json', 'TEXT')
   }
 
@@ -227,6 +233,48 @@ export class DatabaseService {
   }
 
   getMessages(filter: MessageFilter) {
+    if (filter.offset !== undefined && filter.offset < 0) {
+      const pageIndex = -filter.offset - 1
+      const conditions = ['conversation_id = ?']
+      const parameters: unknown[] = [filter.conversationId]
+      if (filter.startTime) {
+        conditions.push('timestamp >= ?')
+        parameters.push(filter.startTime)
+      }
+      if (filter.endTime) {
+        conditions.push('timestamp <= ?')
+        parameters.push(filter.endTime)
+      }
+      parameters.push(filter.limit ?? 100)
+      parameters.push(pageIndex)
+      const rows = this.db.prepare(`
+        SELECT id, conversation_id, sender_id, sender_name, content, timestamp, type, is_self
+        FROM messages
+        WHERE ${conditions.join(' AND ')}
+        ORDER BY timestamp DESC
+        LIMIT ? OFFSET ?
+      `).all(...parameters) as Array<{
+        id: string
+        conversation_id: string
+        sender_id: string
+        sender_name: string
+        content: string
+        timestamp: number
+        type: ChatMessage['type']
+        is_self: number
+      }>
+      return rows.reverse().map((row) => ({
+        id: row.id,
+        conversationId: row.conversation_id,
+        senderId: row.sender_id,
+        senderName: row.sender_name,
+        content: row.content,
+        timestamp: row.timestamp,
+        type: row.type,
+        isSelf: row.is_self === 1,
+      }))
+    }
+
     const conditions = ['conversation_id = ?']
     const parameters: unknown[] = [filter.conversationId]
     if (filter.startTime) {
@@ -327,9 +375,10 @@ export class DatabaseService {
     status?: AnalysisTask['status']
     progress?: number
     completedBatches?: number
-    error?: string
+    error?: string | null
     inputTokens?: number
     outputTokens?: number
+    tokenUsageSource?: 'reported' | 'estimated'
   }) {
     const updates: string[] = []
     const values: unknown[] = []
@@ -353,6 +402,10 @@ export class DatabaseService {
       updates.push('output_tokens = output_tokens + ?')
       values.push(fields.outputTokens)
     }
+    if (fields.tokenUsageSource !== undefined) {
+      updates.push('token_usage_source = ?')
+      values.push(fields.tokenUsageSource)
+    }
     if ('error' in fields) {
       updates.push('error = ?')
       values.push(fields.error ?? null)
@@ -361,6 +414,27 @@ export class DatabaseService {
     updates.push('updated_at = ?')
     values.push(new Date().toISOString(), taskId)
     this.db.prepare(`UPDATE analysis_tasks SET ${updates.join(', ')} WHERE id = ?`).run(...values)
+  }
+
+  markRunningTasksInterrupted() {
+    const now = new Date().toISOString()
+    this.db.prepare(`
+      UPDATE analysis_tasks
+      SET status = 'interrupted',
+          error = '应用重启或进程退出，任务已中断，可继续续跑',
+          updated_at = ?
+      WHERE status = 'running'
+    `).run(now)
+  }
+
+  markAnalysisTaskInterrupted(taskId: number) {
+    this.db.prepare(`
+      UPDATE analysis_tasks
+      SET status = 'interrupted',
+          error = '任务已手动标记为中断，可继续续跑',
+          updated_at = ?
+      WHERE id = ? AND status IN ('running', 'pending')
+    `).run(new Date().toISOString(), taskId)
   }
 
   createOrResetAnalysisBatch(
@@ -436,6 +510,50 @@ export class DatabaseService {
     }
   }
 
+  getAnalysisBatches(taskId: number): AnalysisBatchRecord[] {
+    const rows = this.db.prepare(`
+      SELECT id, task_id, batch_index, batch_id, status, start_message_id, end_message_id,
+             context_only_message_ids, raw_response, structured_result, input_tokens,
+             output_tokens, error, started_at, completed_at
+      FROM analysis_batches
+      WHERE task_id = ?
+      ORDER BY batch_index ASC
+    `).all(taskId) as Array<{
+      id: number
+      task_id: number
+      batch_index: number
+      batch_id: string
+      status: AnalysisBatchRecord['status']
+      start_message_id: string
+      end_message_id: string
+      context_only_message_ids: string
+      raw_response: string | null
+      structured_result: string | null
+      input_tokens: number
+      output_tokens: number
+      error: string | null
+      started_at: string | null
+      completed_at: string | null
+    }>
+    return rows.map((row) => ({
+      id: row.id,
+      taskId: row.task_id,
+      batchIndex: row.batch_index,
+      batchId: row.batch_id,
+      status: row.status,
+      startMessageId: row.start_message_id,
+      endMessageId: row.end_message_id,
+      contextOnlyMessageIds: JSON.parse(row.context_only_message_ids) as string[],
+      rawResponse: row.raw_response ?? undefined,
+      structuredResult: row.structured_result ?? undefined,
+      inputTokens: row.input_tokens,
+      outputTokens: row.output_tokens,
+      error: row.error ?? undefined,
+      startedAt: row.started_at ?? undefined,
+      completedAt: row.completed_at ?? undefined,
+    }))
+  }
+
   updateAnalysisBatch(
     taskId: number,
     batchIndex: number,
@@ -445,7 +563,7 @@ export class DatabaseService {
       structuredResult?: string
       inputTokens?: number
       outputTokens?: number
-      error?: string
+      error?: string | null
     },
   ) {
     const updates: string[] = []
@@ -506,7 +624,7 @@ export class DatabaseService {
     const rows = this.db.prepare(`
       SELECT id, conversation_id, conversation_name, start_time, end_time, status, progress,
              total_batches, completed_batches, error, model_name, prompt_version,
-             input_tokens, output_tokens, total_messages, created_at, updated_at
+             input_tokens, output_tokens, total_messages, token_usage_source, created_at, updated_at
       FROM analysis_tasks ORDER BY id DESC
     `).all() as Array<{
       id: number
@@ -524,6 +642,7 @@ export class DatabaseService {
       input_tokens: number
       output_tokens: number
       total_messages: number
+      token_usage_source: 'reported' | 'estimated' | null
       created_at: string
       updated_at: string
     }>
@@ -543,6 +662,7 @@ export class DatabaseService {
       inputTokens: row.input_tokens,
       outputTokens: row.output_tokens,
       totalMessages: row.total_messages,
+      tokenUsageSource: row.token_usage_source ?? undefined,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
     }))
@@ -607,11 +727,35 @@ export class DatabaseService {
 
   deleteImport(importId: number) {
     const remove = this.db.transaction(() => {
+      const conversations = this.db.prepare(
+        'SELECT id FROM conversations WHERE import_id = ?',
+      ).all(importId) as Array<{ id: string }>
+      for (const conversation of conversations) {
+        const conversationId = conversation.id.replace(/^import-\d+:/, '')
+        const tasks = this.db.prepare(
+          'SELECT id FROM analysis_tasks WHERE conversation_id = ?',
+        ).all(conversationId) as Array<{ id: number }>
+        for (const task of tasks) {
+          this.db.prepare('DELETE FROM analysis_tasks WHERE id = ?').run(task.id)
+        }
+      }
       this.db.prepare('DELETE FROM messages WHERE import_id = ?').run(importId)
       this.db.prepare('DELETE FROM conversations WHERE import_id = ?').run(importId)
       this.db.prepare('DELETE FROM imports WHERE id = ?').run(importId)
     })
     remove()
+  }
+
+  deleteAnalysisTask(taskId: number) {
+    this.db.prepare('DELETE FROM analysis_tasks WHERE id = ?').run(taskId)
+  }
+
+  deleteAnalysisReport(reportId: number) {
+    this.db.prepare('DELETE FROM analysis_reports WHERE id = ?').run(reportId)
+  }
+
+  deleteAnalysisReportsForTask(taskId: number) {
+    this.db.prepare('DELETE FROM analysis_reports WHERE task_id = ?').run(taskId)
   }
 
   close() {

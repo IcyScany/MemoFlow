@@ -15,7 +15,8 @@ body { background: #f6f8fb; color: #1f2937; font-family: Inter, "Microsoft YaHei
 .page-header h3, .page > h3 { margin-bottom: 4px; }
 .section-card { margin-top: 16px; }
 .import-list { display: flex; flex-direction: column; }
-.import-row { width: 100%; border: 0; border-bottom: 1px solid #edf0f5; background: white; padding: 14px 4px; display: flex; justify-content: space-between; align-items: center; text-align: left; cursor: pointer; color: inherit; }
+.import-row { width: 100%; border: 0; border-bottom: 1px solid #edf0f5; background: white; padding: 6px 4px; display: flex; justify-content: space-between; align-items: center; text-align: left; color: inherit; }
+.import-row-main { flex: 1; border: 0; background: transparent; padding: 8px 4px; display: flex; justify-content: space-between; align-items: center; text-align: left; cursor: pointer; color: inherit; }
 .import-row:last-child { border-bottom: 0; }
 .import-row:hover { background: #fafbff; }
 .muted { color: #98a2b3; font-size: 12px; margin-top: 4px; }
@@ -30,6 +31,7 @@ body { background: #f6f8fb; color: #1f2937; font-family: Inter, "Microsoft YaHei
 .message-pane { display: flex; flex-direction: column; background: #fbfcfe; }
 .message-toolbar { height: 64px; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; border-bottom: 1px solid #edf0f5; background: white; }
 .message-list { flex: 1; overflow: auto; padding: 20px 24px 40px; }
+.load-more-row { display: flex; justify-content: center; margin: 0 0 12px; }
 .empty-state { height: 100%; display: grid; place-items: center; color: #98a2b3; }
 .message-row { display: flex; align-items: flex-start; gap: 8px; max-width: 72%; margin: 10px 0; }
 .message-row.self { margin-left: auto; flex-direction: row-reverse; }
@@ -45,6 +47,60 @@ body { background: #f6f8fb; color: #1f2937; font-family: Inter, "Microsoft YaHei
 .analysis-error { margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: #fff1f0; color: #cf1322; }
 .report-summary { margin: 16px 0; }
 .report-json { max-height: 480px; overflow: auto; margin: 0; padding: 16px; border-radius: 10px; background: #f7f8fa; white-space: pre-wrap; word-break: break-word; }
+.analysis-stages { display: grid; grid-template-columns: repeat(5, minmax(100px, 1fr)); gap: 12px; margin: 14px 0 10px; }
+.analysis-stage { min-width: 0; }
+.analysis-stage .ant-progress { margin: 4px 0 0; }
+.detail-grid { display: grid; grid-template-columns: repeat(3, minmax(150px, 1fr)); gap: 12px; margin: 8px 0 16px; }
+.detail-grid > div { min-width: 0; }
+.detail-code { overflow-wrap: anywhere; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+.detail-pre { max-height: 320px; overflow: auto; margin: 8px 0; padding: 12px; border-radius: 8px; background: #f7f8fa; white-space: pre-wrap; word-break: break-word; }
+.batch-detail { margin: 6px 0; }
+.task-collapse { background: transparent; }
+.task-collapse > .ant-collapse-item { margin-bottom: 14px; border: 1px solid #edf0f5 !important; border-radius: 12px !important; background: #fff; overflow: hidden; }
+.task-collapse > .ant-collapse-item:last-child { margin-bottom: 0; }
+.task-collapse-label { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.task-status-running { border-left: 3px solid #5b67d8; }
+.task-status-completed { border-left: 3px solid #52c41a; }
+.task-status-failed { border-left: 3px solid #ff4d4f; }
+.task-status-pending { border-left: 3px solid #d9dfe8; }
+.task-status-interrupted { border-left: 3px solid #faad14; }
+.analysis-task-content { padding: 4px 2px 2px; }
+.task-toolbar { padding: 12px; border-radius: 10px; background: #f8f9fc; }
+.task-progress-summary { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.task-steps { margin: 18px 2px 12px; }
+.task-action-row { display: flex; justify-content: flex-end; gap: 8px; margin: 8px 0 12px; }
+.process-detail-collapse { margin-top: 8px; }
+.current-process-banner { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; padding: 10px 12px; border-radius: 8px; background: #f5f7ff; }
 .date-divider { width: fit-content; margin: 18px auto 10px; padding: 2px 10px; border-radius: 10px; background: #edf0f5; color: #7a8496; font-size: 12px; }
 .system-message { width: fit-content; max-width: 70%; margin: 8px auto; color: #8a94a6; font-size: 12px; text-align: center; }
 .system-message time { margin-left: 8px; }
+.wechat-export-page { width: 100%; min-height: 100vh; padding: 18px 24px 28px; background: #f6f8fb; }
+.wechat-header-card, .wechat-main-card { border: 1px solid #e5e9ef; border-radius: 10px; box-shadow: 0 1px 2px rgba(31,41,55,.08); }
+.wechat-header-card { margin-bottom: 20px; }
+.wechat-header-card .ant-card-body { padding: 20px 24px; }
+.wechat-header-card h3 { margin: 0 0 4px; color: #1f2937; }
+.wechat-main-card .ant-card-body { padding: 18px 20px; }
+.wechat-form { max-width: 860px; margin: 0 auto; }
+.wechat-form-row { display: grid; grid-template-columns: 230px minmax(0, 1fr); align-items: center; gap: 16px; margin: 0 0 14px; }
+.wechat-form-row > label { text-align: right; color: #4a5568; font-size: 16px; font-weight: 700; }
+.wechat-form-row .ant-input, .wechat-form-row .ant-input-affix-wrapper { min-height: 48px; }
+.wechat-connect-button { width: 104px; height: 48px; background: #0eaa89; border-color: #0eaa89; }
+.wechat-field-stack { min-width: 0; }
+.wechat-form-row .ant-input-textarea textarea { min-height: 54px !important; }
+.conversation-options { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.conversation-options button { border: 1px solid #dfe3ea; border-radius: 8px; background: #fff; color: #596579; padding: 4px 9px; cursor: pointer; }
+.conversation-options button:hover { border-color: #5b67d8; color: #5b67d8; }
+.wechat-date-panel { border: 1px solid #dfe3ea; border-radius: 8px; padding: 10px 12px; background: #fff; }
+.wechat-quick-ranges { display: flex; gap: 8px; margin-bottom: 10px; }
+.wechat-quick-ranges .ant-btn { height: 48px; min-width: 64px; color: #596579; }
+.wechat-date-row { display: grid; grid-template-columns: auto 210px auto 210px; align-items: center; gap: 10px; }
+.wechat-date-row .ant-picker { height: 48px; }
+.wechat-output-row { display: grid; grid-template-columns: minmax(0, 1fr) 112px; gap: 10px; }
+.wechat-output-row .ant-btn { height: 48px; }
+.wechat-status { margin: 22px 0 8px; min-height: 20px; color: #596579; }
+.wechat-export-button { height: 64px; border-radius: 8px; background: #bbc7ff; border-color: #bbc7ff; color: #fff; font-size: 16px; font-weight: 700; }
+.wechat-export-button:not(:disabled):hover { background: #5b67d8; border-color: #5b67d8; }
+.wechat-form-row .wechat-field-stack .ant-select { width: 100%; min-height: 48px; }
+.wechat-form-row .wechat-field-stack .ant-select-selector { min-height: 48px; align-items: center; }
+.wechat-selected-account { display: block; margin-top: 8px; color: #596579; }
+.wechat-form-row .wechat-field-stack .ant-select-multiple .ant-select-selector { min-height: 48px; padding-top: 4px; padding-bottom: 4px; }

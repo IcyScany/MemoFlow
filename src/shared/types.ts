@@ -43,7 +43,7 @@ export interface AnalysisTask {
   conversationName: string
   startTime: number | null
   endTime: number | null
-  status: 'pending' | 'running' | 'completed' | 'failed'
+  status: 'pending' | 'running' | 'completed' | 'failed' | 'interrupted'
   progress: number
   totalBatches: number
   completedBatches: number
@@ -54,6 +54,7 @@ export interface AnalysisTask {
   promptVersion?: string
   inputTokens?: number
   outputTokens?: number
+  tokenUsageSource?: 'reported' | 'estimated'
   totalMessages?: number
 }
 
@@ -73,11 +74,12 @@ export interface AnalysisBatchRecord {
   error?: string
   startedAt?: string
   completedAt?: string
+  tokenUsageSource?: 'reported' | 'estimated'
 }
 
 export interface AnalysisExtraction {
   title: string
-  category: 'event' | 'agreement' | 'preference' | 'todo' | 'topic' | 'highlight'
+  category: 'event' | 'agreement' | 'preference' | 'todo' | 'topic' | 'highlight' | 'conflict'
   summary: string
   evidenceMessageIds: string[]
   occurredAt?: number

@@ -12,7 +12,7 @@ export default function Chats() {
   const [range, setRange] = useState<[Dayjs, Dayjs] | null>(null)
   const {
     imports, conversations, messages, selectedImportId, selectedConversationId,
-    refresh, selectImport, selectConversation, importJson,
+    refresh, selectImport, selectConversation, importJson, loadMoreMessages, hasMoreMessages, loading,
   } = useAppStore()
 
   useEffect(() => { void refresh() }, [refresh])
@@ -116,6 +116,17 @@ export default function Chats() {
           />
         </div>
         <div className="message-list">
+          {hasMoreMessages && (
+            <div className="load-more-row">
+              <Button
+                size="small"
+                loading={loading}
+                onClick={() => void loadMoreMessages()}
+              >
+                加载更早消息
+              </Button>
+            </div>
+          )}
           {messages.length === 0 ? (
             <div className="empty-state">请选择联系人或群聊查看聊天记录</div>
           ) : messages.map((item, index) => {

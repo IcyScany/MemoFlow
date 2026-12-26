@@ -8,9 +8,14 @@ interface AppState {
   selectedImportId?: number
   selectedConversationId?: string
   loading: boolean
+  messagesOffset: number
+  hasMoreMessages: boolean
+  messageStartTime?: number
+  messageEndTime?: number
   refresh: () => Promise<void>
   selectImport: (importId?: number) => Promise<void>
   selectConversation: (conversationId: string, startTime?: number, endTime?: number) => Promise<void>
+  loadMoreMessages: () => Promise<void>
   importJson: () => Promise<{ ok: boolean; message?: string }>
   deleteImport: (importId: number) => Promise<void>
 }
@@ -20,6 +25,10 @@ export const useAppStore = create<AppState>((set, get) => ({
   conversations: [],
   messages: [],
   loading: false,
+  messagesOffset: -1,
+  hasMoreMessages: false,
+  messageStartTime: undefined,
+  messageEndTime: undefined,
   refresh: async () => {
     set({ loading: true })
     try {
@@ -48,9 +57,40 @@ export const useAppStore = create<AppState>((set, get) => ({
         conversationId,
         startTime,
         endTime,
-        limit: 5000,
+        limit: 100,
+        offset: -1,
       })
-      set({ messages, loading: false })
+      set({
+        messages,
+        loading: false,
+        messagesOffset: -1,
+        hasMoreMessages: messages.length === 100,
+        messageStartTime: startTime,
+        messageEndTime: endTime,
+      })
+    } catch {
+      set({ loading: false })
+    }
+  },
+  loadMoreMessages: async () => {
+    const state = get()
+    if (!state.selectedConversationId || !state.hasMoreMessages || state.loading) return
+    set({ loading: true })
+    try {
+      const nextOffset = -(state.messages.length + 1)
+      const older = await window.memoFlow.getMessages({
+        conversationId: state.selectedConversationId,
+        limit: 100,
+        offset: nextOffset,
+        startTime: state.messageStartTime,
+        endTime: state.messageEndTime,
+      })
+      set({
+        messages: [...older, ...state.messages],
+        messagesOffset: nextOffset,
+        hasMoreMessages: older.length === 100,
+        loading: false,
+      })
     } catch {
       set({ loading: false })
     }

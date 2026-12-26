@@ -12,6 +12,7 @@ import Chats from './renderer/pages/Chats'
 import Analysis from './renderer/pages/Analysis'
 import Reports from './renderer/pages/Reports'
 import Settings from './renderer/pages/Settings'
+import WechatExport from './renderer/pages/WechatExport'
 
 const { Sider, Content } = Layout
 
@@ -55,6 +56,7 @@ function AppShell() {
           <Route path="/analysis" element={<Analysis />} />
           <Route path="/reports" element={<Reports />} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/wechat-export" element={<WechatExport />} />
         </Routes>
       </Content>
     </Layout>

@@ -28,4 +28,5 @@ npm run build
 npm run dist
 ```
 
-数据库和设置保存在 Electron 的 `userData`目录中，聊天数据不会默认上传。
+默认内容保存在项目目录的 `data/` 中，包括 SQLite 数据库、导入副本、AI 结果、报告和日志。
+可在设置页面选择自定义保存文件夹；配置保存在项目目录的 `.memoflow/settings.json` 中。
